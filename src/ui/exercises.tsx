@@ -383,6 +383,16 @@ function Dictation({ ex, onDone }: Props<DictationEx>) {
 
 /* ---------------- speaking ---------------- */
 
+const RECOGNITION_ERRORS: Record<string, string> = {
+  'not-allowed': 'Нет доступа к микрофону. Разреши микрофон в настройках сайта (значок замка в адресной строке).',
+  'service-not-allowed': 'Браузер запретил распознавание речи. Попробуй Chrome или Edge.',
+  'audio-capture': 'Микрофон не найден. Проверь, что он подключён.',
+  'no-speech': 'Не слышно речи. Говори чуть громче и ближе к микрофону.',
+  network: 'Распознавание речи требует интернет. Проверь соединение.',
+  empty: 'Речь не распознана. Попробуй ещё раз, чуть медленнее и чётче.',
+  unsupported: 'Этот браузер не поддерживает распознавание речи.',
+};
+
 function useRecorder() {
   const [state, setState] = useState<'idle' | 'rec' | 'error'>('idle');
   const [error, setError] = useState('');
@@ -393,12 +403,14 @@ function useRecorder() {
     const { promise, stop } = listen();
     stopRef.current = stop;
     try {
-      const text = await promise;
+      const text = (await promise).trim();
+      // An empty transcript is not a wrong answer: nothing was recognised.
+      if (!text) throw 'empty';
       setState('idle');
       return text;
     } catch (e) {
       setState('error');
-      setError(e === 'not-allowed' ? 'Нет доступа к микрофону' : e === 'no-speech' ? 'Не слышно речи, попробуй ещё' : String(e));
+      setError(RECOGNITION_ERRORS[String(e)] ?? `Ошибка распознавания (${String(e)}). Попробуй ещё раз или ответь текстом.`);
       return null;
     }
   }
