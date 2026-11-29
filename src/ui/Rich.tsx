@@ -1,18 +1,35 @@
 import { Fragment, type ReactNode } from 'react';
 
-/** Inline markup: **bold** and *italic* only. */
+/**
+ * Inline markup: **bold** and *italic*, which may be nested
+ * (e.g. "*We say **this** here*"). "**" toggles bold, "*" toggles italic.
+ */
 export function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\*\*(.+?)\*\*|\*(.+?)\*/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
+  let bold = false;
+  let italic = false;
+  let buf = '';
   let k = 0;
-  while ((m = re.exec(text))) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    out.push(m[1] !== undefined ? <strong key={k++}>{m[1]}</strong> : <em key={k++}>{m[2]}</em>);
-    last = re.lastIndex;
+  const flush = () => {
+    if (!buf) return;
+    let node: ReactNode = buf;
+    if (bold) node = <strong key={`b${k}`}>{node}</strong>;
+    if (italic) node = <em key={`i${k}`}>{node}</em>;
+    out.push(typeof node === 'string' ? node : <span key={k}>{node}</span>);
+    k++;
+    buf = '';
+  };
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '*' && text[i + 1] === '*') {
+      flush();
+      bold = !bold;
+      i++;
+    } else if (text[i] === '*') {
+      flush();
+      italic = !italic;
+    } else buf += text[i];
   }
-  if (last < text.length) out.push(text.slice(last));
+  flush();
   return out;
 }
 

@@ -10,8 +10,16 @@ const allItems = (l: Lesson): Item[] => l.stages.flatMap((s) => s.items);
 /** Only **bold** and *italic* are rendered; anything else shows raw. */
 function badMarkup(text: string): string | null {
   if (/`|~~|\[.+\]\(.+\)|^#/m.test(text)) return 'unsupported markup';
-  const stripped = text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1');
-  if (stripped.includes('*')) return 'unbalanced *';
+  // Mirrors the renderer: "**" toggles bold, "*" toggles italic; both must close.
+  let bold = 0;
+  let italic = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '*' && text[i + 1] === '*') {
+      bold++;
+      i++;
+    } else if (text[i] === '*') italic++;
+  }
+  if (bold % 2 || italic % 2) return 'unbalanced * or **';
   return null;
 }
 

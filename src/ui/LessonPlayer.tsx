@@ -140,9 +140,10 @@ export function LessonPlayer() {
       const sc = p.stageScores.map((x, i) => (i === p.stage ? { correct: x.correct + (r.correct ? 1 : 0), total: x.total + 1 } : x));
       p = { ...p, correct: p.correct + (r.correct ? 1 : 0), total: p.total + 1, stageScores: sc };
     }
-    if (r.graded && !r.correct) {
+    // A second miss on the retry pass is not logged again.
+    if (r.graded && !r.correct && !inRetry) {
       s.recordMistake(lesson!.id, ex, r.yours, stage.kind !== 'episode');
-      if (!inRetry) setRetry((q) => [...q, ex]);
+      setRetry((q) => [...q, ex]);
     }
     advance(p);
   }

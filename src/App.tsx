@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { HashRouter, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import { dayKey } from './engine/days';
 import { dueCards } from './engine/srs';
 import { useStore } from './store';
@@ -50,6 +50,12 @@ function useInAppReminder() {
   }, []);
 }
 
+/** Remount the player per lesson so no state leaks between lessons. */
+function LessonRoute() {
+  const { id } = useParams();
+  return <LessonPlayer key={id} />;
+}
+
 export function App() {
   const hydrated = useHydrated();
   useInAppReminder();
@@ -72,7 +78,7 @@ export function App() {
       </nav>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/lesson/:id" element={<LessonPlayer />} />
+        <Route path="/lesson/:id" element={<LessonRoute />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/mistakes" element={<Mistakes />} />
         <Route path="/placement" element={<Placement />} />
