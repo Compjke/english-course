@@ -14,6 +14,8 @@ export interface SrsCard {
   payload: SrsPayload;
   card: Card;
   addedDay: string;
+  /** ms timestamp of the last change; lets sync pick the newer copy. */
+  updated?: number;
 }
 
 /** Cards are stored as JSON, so dates come back as strings. */
@@ -26,12 +28,12 @@ function revive(card: Card): Card {
 }
 
 export function newCard(id: string, payload: SrsPayload, now: Date, addedDay: string): SrsCard {
-  return { id, payload, card: createEmptyCard(now), addedDay };
+  return { id, payload, card: createEmptyCard(now), addedDay, updated: now.getTime() };
 }
 
 export function review(c: SrsCard, grade: Grade, now: Date): SrsCard {
   const next = scheduler.next(revive(c.card), now, grade);
-  return { ...c, card: next.card };
+  return { ...c, card: next.card, updated: now.getTime() };
 }
 
 export function isDue(c: SrsCard, now: Date): boolean {

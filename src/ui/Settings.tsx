@@ -4,6 +4,100 @@ import { buildIcs } from '../engine/ics';
 import { dayKey } from '../engine/days';
 import { englishVoices, speak, ttsSupported, recognitionSupported } from '../speech';
 import { exportState, useStore, type State } from '../store';
+import { connectSync, disconnectSync, getSyncConfig, syncNow, useSync } from '../sync';
+
+const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=IT%20English%20sync';
+
+function SyncSection({ onMessage }: { onMessage: (m: string) => void }) {
+  const { state, error, lastSync, gistId } = useSync();
+  const [token, setToken] = useState('');
+  const connected = state !== 'off';
+  const last = lastSync ? new Date(lastSync).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+  return (
+    <section className="card">
+      <h2>☁️ Синхронизация телефона и компьютера</h2>
+      {!connected ? (
+        <>
+          <p>
+            Прогресс хранится в секретном GitHub Gist на твоём аккаунте. Приложение само объединяет прогресс со всех устройств, ничего
+            не теряется.
+          </p>
+          <ol className="steps">
+            <li>
+              Открой{' '}
+              <a href={TOKEN_URL} target="_blank" rel="noreferrer">
+                создание токена на GitHub
+              </a>{' '}
+              (галочка <code>gist</code> уже стоит). Срок действия выбери «No expiration» или подлиннее, нажми «Generate token» и скопируй его.
+            </li>
+            <li>Вставь токен ниже и нажми «Подключить». На втором устройстве сделай то же самое с тем же токеном.</li>
+          </ol>
+          <div className="row">
+            <input
+              type="password"
+              autoComplete="off"
+              placeholder="ghp_…"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              aria-label="Токен GitHub"
+            />
+            <button
+              className="primary"
+              disabled={!token.trim()}
+              onClick={async () => {
+                if (await connectSync(token)) {
+                  setToken('');
+                  onMessage('Синхронизация подключена ✓');
+                }
+              }}
+            >
+              Подключить
+            </button>
+          </div>
+          <p className="muted small">
+            Токен хранится только в этом браузере и даёт доступ лишь к твоим gist'ам, без репозиториев и пароля. Отозвать его можно в любой
+            момент в настройках GitHub.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            {state === 'syncing' ? '⏳ Синхронизирую…' : state === 'error' ? '⚠️ Последняя попытка не удалась.' : '✓ Синхронизация включена.'}
+            {last && <span className="muted"> Последняя: {last}.</span>}
+          </p>
+          <p className="muted small">
+            Синхронизация идёт при открытии курса, через 15 секунд после ответов и при сворачивании приложения.
+            {gistId && (
+              <>
+                {' '}
+                Файл:{' '}
+                <a href={`https://gist.github.com/${gistId}`} target="_blank" rel="noreferrer">
+                  gist
+                </a>
+                .
+              </>
+            )}
+          </p>
+          <div className="row">
+            <button disabled={state === 'syncing'} onClick={async () => (await syncNow()) && onMessage('Синхронизировано ✓')}>
+              Синхронизировать сейчас
+            </button>
+            <button
+              onClick={() => {
+                disconnectSync();
+                onMessage('Синхронизация отключена на этом устройстве');
+              }}
+            >
+              Отключить
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p className="hint">{error}</p>}
+    </section>
+  );
+}
 
 function download(name: string, content: string, type: string) {
   const blob = new Blob([content], { type });
@@ -144,9 +238,11 @@ export function Settings() {
         <p className="muted small">Ограничение помогает учиться каждый день понемногу: так материал запоминается лучше, чем марафоном раз в неделю.</p>
       </section>
 
+      <SyncSection onMessage={setMsg} />
+
       <section className="card">
         <h2>💾 Прогресс</h2>
-        <p>Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, экспортируй файл и импортируй его там.</p>
+        <p>Прогресс хранится в этом браузере. Без синхронизации его можно перенести файлом: экспорт здесь, импорт на другом устройстве.</p>
         <div className="row">
           <button onClick={() => download(`it-english-progress-${dayKey()}.json`, JSON.stringify(exportState()), 'application/json')}>
             Экспорт
@@ -179,9 +275,12 @@ export function Settings() {
             <button
               className="danger"
               onClick={() => {
+                const synced = !!getSyncConfig();
+                // Otherwise the next sync would bring everything back from the gist.
+                if (synced) disconnectSync();
                 reset();
                 setConfirmReset(false);
-                setMsg('Прогресс сброшен');
+                setMsg(synced ? 'Прогресс сброшен на этом устройстве, синхронизация отключена' : 'Прогресс сброшен');
               }}
             >
               Точно сбросить? Нажми ещё раз

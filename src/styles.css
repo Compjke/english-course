@@ -213,6 +213,9 @@ textarea.answer { resize: vertical; margin: 6px 0; }
 .settings .field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
 .settings .field input, .settings .field select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .settings .check { display: block; margin: 8px 0; }
+.settings .row input[type='password'] { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); flex: 1; min-width: 200px; }
+.settings .steps { padding-left: 20px; line-height: 1.5; }
+.settings .steps li { margin: 4px 0; }
 .cmd { background: var(--bg); padding: 10px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
 .qr { background: #fff; padding: 8px; border-radius: 8px; }
 .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; }

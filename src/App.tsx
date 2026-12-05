@@ -3,6 +3,7 @@ import { HashRouter, NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { dayKey } from './engine/days';
 import { dueCards } from './engine/srs';
 import { useStore } from './store';
+import { startAutoSync, useSync } from './sync';
 import { Home } from './ui/Home';
 import { LessonPlayer } from './ui/LessonPlayer';
 import { Mistakes } from './ui/Mistakes';
@@ -59,6 +60,8 @@ function LessonRoute() {
 export function App() {
   const hydrated = useHydrated();
   useInAppReminder();
+  useEffect(() => (hydrated ? startAutoSync() : undefined), [hydrated]);
+  const syncState = useSync((s) => s.state);
   if (!hydrated) return <div className="page muted">Загрузка…</div>;
   return (
     <HashRouter>
@@ -74,6 +77,7 @@ export function App() {
         </NavLink>
         <NavLink to="/settings">
           ⚙️ <span>Настройки</span>
+          {syncState === 'error' && <span title="Ошибка синхронизации"> ⚠️</span>}
         </NavLink>
       </nav>
       <Routes>
